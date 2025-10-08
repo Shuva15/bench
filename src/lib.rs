@@ -6,7 +6,6 @@ use std::{
 use dashmap::DashMap;
 use rayon::prelude::*;
 
-
 // item insert tests
 pub fn hashmap_simple(r_max: usize) {
     let mut benchmap = HashMap::new();
@@ -65,7 +64,11 @@ pub fn hashmap_range_query_simple(r_max: usize) {
     for num in 0..r_max {
         benchmap.insert(num, num);
     }
-    let _ = benchmap.iter().filter(|(k, _)| *k > &(r_max/2)).map(|(_, v)| *v).sum::<usize>();
+    let _ = benchmap
+        .iter()
+        .filter(|(k, _)| *k > &(r_max / 2))
+        .map(|(_, v)| *v)
+        .sum::<usize>();
 }
 
 pub fn hashmap_range_query_prealloc(r_max: usize) {
@@ -73,7 +76,11 @@ pub fn hashmap_range_query_prealloc(r_max: usize) {
     for num in 0..r_max {
         benchmap.insert(num, num);
     }
-    let _ = benchmap.iter().filter(|(k, _)| *k > &(r_max/2)).map(|(_, v)| *v).sum::<usize>();
+    let _ = benchmap
+        .iter()
+        .filter(|(k, _)| *k > &(r_max / 2))
+        .map(|(_, v)| *v)
+        .sum::<usize>();
 }
 
 pub fn dashmap_range_query_simple(r_max: usize) {
@@ -83,7 +90,7 @@ pub fn dashmap_range_query_simple(r_max: usize) {
     }
     let _ = benchmap
         .iter()
-        .filter(|k| *k.key() > r_max/2)
+        .filter(|k| *k.key() > r_max / 2)
         .map(|v| *v.value())
         .sum::<usize>();
 }
@@ -95,39 +102,38 @@ pub fn dashmap_range_query_prealloc(r_max: usize) {
     }
     let _ = benchmap
         .iter()
-        .filter(|k| *k.key() > r_max/2)
+        .filter(|k| *k.key() > r_max / 2)
         .map(|v| *v.value())
         .sum::<usize>();
 }
 
-    pub fn hashmap_threaded_rwlock_read(r_max: usize) {
-        let benchmap = Arc::new(RwLock::new(HashMap::new()));
+pub fn hashmap_threaded_rwlock_read(r_max: usize) {
+    let benchmap = Arc::new(RwLock::new(HashMap::new()));
 
-        (0..r_max).into_par_iter().for_each(|i| {
-            let mut map = benchmap.write().unwrap();
-            map.insert(i, i);
-        });
+    (0..r_max).into_par_iter().for_each(|i| {
+        let mut map = benchmap.write().unwrap();
+        map.insert(i, i);
+    });
 
-        (0..r_max).into_par_iter().for_each(|i| {
+    (0..r_max).into_par_iter().for_each(|i| {
         let map = benchmap.read().unwrap();
-            if let Some(&v) = map.get(&i) {
-                if v > r_max / 2 {
+        if let Some(&v) = map.get(&i) {
+            if v > r_max / 2 {
                 //
-                }
             }
-        });
-    }
+        }
+    });
+}
 
-    pub fn hashmap_threaded_mutex_read(r_max: usize) {
-        let benchmap = Arc::new(Mutex::new(HashMap::new()));
+pub fn hashmap_threaded_mutex_read(r_max: usize) {
+    let benchmap = Arc::new(Mutex::new(HashMap::new()));
 
+    (0..r_max).into_par_iter().for_each(|i| {
+        let mut map = benchmap.lock().unwrap();
+        map.insert(i, i);
+    });
 
-        (0..r_max).into_par_iter().for_each(|i| {
-            let mut map = benchmap.lock().unwrap();
-            map.insert(i, i);
-        });
-
-        (0..r_max).into_par_iter().for_each(|i| {
+    (0..r_max).into_par_iter().for_each(|i| {
         let map = benchmap.lock().unwrap();
         if let Some(&v) = map.get(&i) {
             if v > r_max / 2 {
@@ -135,26 +141,28 @@ pub fn dashmap_range_query_prealloc(r_max: usize) {
             }
         }
     });
-    }
+}
 
-    pub fn dashmap_threaded_read(r_max: usize) {
-        let benchmap = Arc::new(DashMap::new());
+pub fn dashmap_threaded_read(r_max: usize) {
+    let benchmap = Arc::new(DashMap::new());
 
-        (0..r_max).into_par_iter().for_each(|i| {
-            benchmap.insert(i, i);
-        });
+    (0..r_max).into_par_iter().for_each(|i| {
+        benchmap.insert(i, i);
+    });
 
-        (0..r_max).into_par_iter().for_each(|i| {
+    (0..r_max).into_par_iter().for_each(|i| {
         if let Some(v) = benchmap.get(&i) {
             if *v > r_max / 2 {
                 //
             }
         }
     });
-    }
+}
 
 pub fn hashmap_delete_threaded(r_max: usize) {
-    let benchmap = Arc::new(Mutex::new((0..r_max).map(|i| (i, i)).collect::<HashMap<_, _>>()));
+    let benchmap = Arc::new(Mutex::new(
+        (0..r_max).map(|i| (i, i)).collect::<HashMap<_, _>>(),
+    ));
 
     (0..r_max).into_par_iter().for_each(|i| {
         benchmap.lock().unwrap().remove(&i);
@@ -177,5 +185,39 @@ pub fn dashmap_delete_threaded(r_max: usize) {
 
     (0..r_max).into_par_iter().for_each(|i| {
         benchmap.remove(&i);
+    });
+}
+
+// Dashmap is slower here
+
+pub fn hashmap_threaded_rwlock_read_iter(r_max: usize) {
+    let benchmap = Arc::new(RwLock::new(HashMap::new()));
+    (0..r_max).into_par_iter().for_each(|i| {
+        let mut map = benchmap.write().unwrap();
+        map.insert(i, i);
+    });
+    (0..r_max).into_par_iter().for_each(|_| {
+        let map = benchmap.read().unwrap();
+        let _ = map.iter().filter(|(k, _)| *k > &(r_max / 2)).count();
+    });
+}
+pub fn hashmap_threaded_mutex_read_iter(r_max: usize) {
+    let benchmap = Arc::new(Mutex::new(HashMap::new()));
+    (0..r_max).into_par_iter().for_each(|i| {
+        let mut map = benchmap.lock().unwrap();
+        map.insert(i, i);
+    });
+    (0..r_max).into_par_iter().for_each(|_| {
+        let map = benchmap.lock().unwrap();
+        let _ = map.iter().filter(|(k, _)| *k > &(r_max / 2)).count();
+    });
+}
+pub fn dashmap_threaded_read_iter(r_max: usize) {
+    let benchmap = Arc::new(DashMap::new());
+    (0..r_max).into_par_iter().for_each(|i| {
+        benchmap.insert(i, i);
+    });
+    (0..r_max).into_par_iter().for_each(|_| {
+        let _ = benchmap.iter().filter(|k| *k.key() > (r_max / 2)).count();
     });
 }
