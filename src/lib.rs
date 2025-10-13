@@ -1,5 +1,5 @@
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet, BTreeSet},
     sync::{Arc, Mutex, RwLock},
 };
 
@@ -219,5 +219,109 @@ pub fn dashmap_threaded_read_iter(r_max: usize) {
     });
     (0..r_max).into_par_iter().for_each(|_| {
         let _ = benchmap.iter().filter(|k| *k.key() > (r_max / 2)).count();
+    });
+}
+
+
+// -------------------- HashSet, BTreeSet --------------------
+
+
+pub fn hashset_insert_single(r_max: usize) {
+    let mut set = HashSet::new();
+    for i in 0..r_max {
+        set.insert(i);
+    }
+}
+
+pub fn btreeset_insert_single(r_max: usize) {
+    let mut set = BTreeSet::new();
+    for i in 0..r_max {
+        set.insert(i);
+    }
+}
+
+pub fn hashset_lookup_single(r_max: usize) {
+    let mut set = HashSet::new();
+    for i in 0..r_max {
+        set.insert(i);
+    }
+    for i in 0..r_max {
+        set.contains(&i);
+    }
+}
+
+pub fn btreeset_lookup_single(r_max: usize) {
+    let mut set = BTreeSet::new();
+    for i in 0..r_max {
+        set.insert(i);
+    }
+    for i in 0..r_max {
+        set.contains(&i);
+    }
+}
+
+pub fn hashset_range_query_single(r_max: usize) {
+    let mut set = HashSet::new();
+    for i in 0..r_max {
+        set.insert(i);
+    }
+    let _sum: usize = set.iter()
+        .filter(|k| *k > &(r_max / 2))
+        .map(|v| *v)
+        .sum::<usize>();
+}
+
+pub fn btreeset_range_query_single(r_max: usize) {
+    let mut set = BTreeSet::new();
+    for i in 0..r_max {
+        set.insert(i);
+    }
+    let _sum: usize = set.iter()
+        .filter(|k| *k > &(r_max / 2))
+        .map(|v| *v)
+        .sum::<usize>();
+}
+
+pub fn hashset_insert_threaded(r_max: usize) {
+    let set = Arc::new(Mutex::new(HashSet::new()));
+    (0..r_max).into_par_iter().for_each(|i| {
+        let mut set = set.lock().unwrap();
+        set.insert(i);
+    });
+}
+
+pub fn btreeset_insert_threaded(r_max: usize) {
+    let set = Arc::new(RwLock::new(BTreeSet::new()));
+    (0..r_max).into_par_iter().for_each(|i| {
+        let mut set = set.write().unwrap();
+        set.insert(i);
+    });
+}
+
+pub fn hashset_lookup_threaded(r_max: usize) {
+    let set = Arc::new(Mutex::new(HashSet::new()));
+    {
+        let mut set = set.lock().unwrap();
+        for i in 0..r_max {
+            set.insert(i);
+        }
+    }
+    (0..r_max).into_par_iter().for_each(|i| {
+        let set = set.lock().unwrap();
+        set.contains(&i);
+    });
+}
+
+pub fn btreeset_lookup_threaded(r_max: usize) {
+    let set = Arc::new(RwLock::new(BTreeSet::new()));
+    {
+        let mut set = set.write().unwrap();
+        for i in 0..r_max {
+            set.insert(i);
+        }
+    }
+    (0..r_max).into_par_iter().for_each(|i| {
+        let set = set.read().unwrap();
+        set.contains(&i);
     });
 }
